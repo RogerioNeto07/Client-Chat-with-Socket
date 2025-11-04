@@ -12,7 +12,7 @@ struct Mensagem
     char nome[255];
     char texto[1024];
 };
-string nomeDoCliente;
+char nomeDoCliente[] = "Desconhecido";
 
 void receber_mensagens(int socket_cliente)
 {
@@ -48,7 +48,7 @@ int main()
     }
 
     cout << "Digite seu nome: ";
-    getline(cin, nomeDoCliente);
+    cin >> nomeDoCliente;
 
     thread receptor(receber_mensagens, socket_cliente);
     receptor.detach();
