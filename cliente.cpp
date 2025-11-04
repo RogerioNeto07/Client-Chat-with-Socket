@@ -12,18 +12,18 @@ struct Mensagem
     char nome[255];
     char texto[1024];
 };
-char nomeDoCliente[] = "Desconhecido";
+char nomeDoCliente[] = "";
 
 void receber_mensagens(int socket_cliente)
 {
     Mensagem msg{};
-    char buffer[1024];
     while (true)
     {
         int bytes = recv(socket_cliente, &msg, sizeof(msg), 0);
         if (bytes < 0)
             break;
         cout << "\n[" << msg.nome << "]: " << msg.texto << endl;
+        cout << "> " << flush;
     }
 }
 
@@ -49,6 +49,7 @@ int main()
 
     cout << "Digite seu nome: ";
     cin >> nomeDoCliente;
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
     thread receptor(receber_mensagens, socket_cliente);
     receptor.detach();
@@ -57,6 +58,7 @@ int main()
     string mensagem;
     while (true)
     {
+        cout << "> ";
         getline(cin, mensagem);
 
         if (mensagem == "exit")
