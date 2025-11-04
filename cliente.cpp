@@ -1,24 +1,29 @@
 #include <iostream>
 #include <thread>
+#include <cstring>
 #include <string>
 #include <unistd.h>
 #include <arpa/inet.h>
 
 using namespace std;
 
+struct Mensagem
+{
+    char nome[255];
+    char texto[1024];
+};
+string nomeDoCliente;
+
 void receber_mensagens(int socket_cliente)
 {
+    Mensagem msg{};
     char buffer[1024];
     while (true)
     {
-        int bytes = recv(socket_cliente, buffer, sizeof(buffer) - 1, 0);
-        if (bytes <= 0)
-        {
-            cout << "Conexão rejeitada." << endl;
-            exit(0);
-        }
-        buffer[bytes] = '\0';
-        cout << "\nMensagem recebida: " << buffer << endl;
+        int bytes = recv(socket_cliente, &msg, sizeof(msg), 0);
+        if (bytes < 0)
+            break;
+        cout << "\n[" << msg.nome << "]: " << msg.texto << endl;
     }
 }
 
@@ -42,17 +47,37 @@ int main()
         return 1;
     }
 
-    thread receptor(receber_mensagens, socket_cliente);
-    receptor.join();
+    cout << "Digite seu nome: ";
+    getline(cin, nomeDoCliente);
 
-    cout << "Digite mensagens (ou 'exit' para sair):\n";
-    string msg;
+    thread receptor(receber_mensagens, socket_cliente);
+    receptor.detach();
+
+    cout << "\nDigite mensagens (ou 'exit' para sair):\n";
+    string mensagem;
     while (true)
     {
-        getline(cin, msg);
-        send(socket_cliente, msg.c_str(), msg.size(), 0);
-        if (msg == "exit")
+        getline(cin, mensagem);
+
+        if (mensagem == "exit")
+        {
+            Mensagem msg_exit{};
+            strcpy(msg_exit.nome, nomeDoCliente);
+            strcpy(msg_exit.texto, "exit");
+            send(socket_cliente, &msg_exit, sizeof(msg_exit), 0);
+
             break;
+        }
+        else if (mensagem.size() > 0)
+        {
+            Mensagem msg{};
+            strcpy(msg.nome, nomeDoCliente);
+
+            strncpy(msg.texto, mensagem.c_str(), sizeof(msg.texto) - 1);
+            msg.texto[sizeof(msg.texto) - 1] = '\0';
+
+            send(socket_cliente, &msg, sizeof(msg), 0);
+        }
     }
 
     close(socket_cliente);

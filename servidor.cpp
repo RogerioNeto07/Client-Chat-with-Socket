@@ -7,33 +7,38 @@
 
 using namespace std;
 
+struct Mensagem
+{
+    char nome[255];
+    char texto[1024];
+};
+
 vector<int> clientes;
 
 void tratar_cliente(int cliente_socket)
 {
-    char buffer[1024];
+    Mensagem msg{};
+    
     while (true)
     {
-        int bytes = recv(cliente_socket, buffer, sizeof(buffer) - 1, 0);
+        int bytes = recv(cliente_socket, &msg, sizeof(msg), 0);
         if (bytes <= 0)
             break;
 
-        buffer[bytes] = '\0';
-        string msg = buffer;
-
-        if (msg == "exit")
+        if (msg.texto == "exit")
             break;
 
         for (int c : clientes)
         {
             if (c != cliente_socket)
             {
-                send(c, msg.c_str(), msg.size(), 0);
+                send(c, &msg, sizeof(msg), 0);
             }
         }
     }
 
     close(cliente_socket);
+    cout << "Conexao fechada. ID do cliente: " << cliente_socket << endl;
     clientes.erase(remove(clientes.begin(), clientes.end(), cliente_socket), clientes.end());
 }
 
@@ -55,6 +60,7 @@ int main()
     listen(servidor_socket, 10);
 
     cout << "Servidor iniciado. Aguardando conexões...\n";
+    cout << "Logs: \n";
 
     while (true)
     {
@@ -62,16 +68,10 @@ int main()
         socklen_t tam = sizeof(cliente);
         int cliente_socket = accept(servidor_socket, (sockaddr *)&cliente, &tam);
 
-        if (clientes.size() < 10)
-        {
-            clientes.push_back(cliente_socket);
-            thread(tratar_cliente, cliente_socket).detach();
-        }
-        else
-        {
-            cout << "Conexão rejeitada, limite atingido." << endl;
-            close(cliente_socket);
-        }
+        cout << "Conexao recebida. ID do cliente: " << cliente_socket << endl;
+
+        clientes.push_back(cliente_socket);
+        thread(tratar_cliente, cliente_socket).detach();
     }
 
     close(servidor_socket);
